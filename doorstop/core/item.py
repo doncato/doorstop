@@ -815,18 +815,23 @@ class Item(BaseFileObject):  # pylint: disable=R0902
 
     child_documents = property(find_child_documents)
 
-    def find_child_items_and_documents(self, document=None, tree=None, find_all=True):
-        """Get lists of child items and child documents.
+    def find_child_items_and_documents(self, document=None, tree=None, find_all=True, child_items=None, child_documents=None):
+        """Get lists of child items and child documents recursively.
 
         :param document: document containing the current item
         :param tree: tree containing the current item
         :param find_all: find all items (not just the first) before returning
+        :param child_items: list to accumulate found child items
+        :param child_documents: list to accumulate found child documents
 
         :return: list of found items, list of all child documents
 
         """
-        child_items: List[Item] = []
-        child_documents: List[Any] = []  # `List[Document]`` creats an import cycle
+        if child_items is None:
+            child_items: List[Item] = []
+        if child_documents is None:
+            child_documents: List[Any] = [] # `List[Document]`` creats an import cycle
+
         document = document or self.document
         tree = tree or self.tree
         if not document or not tree:
@@ -847,7 +852,10 @@ class Item(BaseFileObject):  # pylint: disable=R0902
                             else:
                                 child_items.append(item2)
                                 if not find_all and item2.active:
-                                    break
+                                    return child_items, child_documents
+                # Recursive call for nested documents
+                self.find_child_items_and_documents(document2, tree, find_all, child_items, child_documents)
+
         # Display found links
         if child_items:
             if find_all:
