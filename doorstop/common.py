@@ -198,6 +198,22 @@ def write_lines(lines, path, end="\n", encoding="utf-8", *, executable=False):
         os.chmod(path, 0o775)
     return path
 
+def append_text(text, path, end="\n"):
+    """Append text to a file.
+
+    :param text: string
+    :param path: file to write text
+    :param end: string to end lines
+    :param encoding: output file encoding
+
+    :return: path of new file
+
+    """
+    if text:
+        log.trace("writing text to '{}'...".format(path))  # type: ignore
+    with open(path, "a", encoding="utf-8", newline=end) as f:
+        f.write(text)
+    return path
 
 def write_text(text, path, end="\n"):
     """Write text to a file.

@@ -95,7 +95,7 @@ def publish(
         publisher.create_index(path, tree=obj if is_tree(obj) else None)
 
     # Create traceability matrix
-    if (publisher.getIndex() or ext == ".tex") and (publisher.getMatrix()):
+    if (index or publisher.getIndex() or ext == ".tex") and (publisher.getMatrix()):
         publisher.create_matrix(path)
 
     # Run all concluding operations.
