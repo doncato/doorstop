@@ -9,6 +9,7 @@ from doorstop import common, settings
 from doorstop.core.publishers.base import (
     BasePublisher,
     extract_prefix,
+    extract_uid,
     format_level,
     get_document_attributes,
 )
@@ -16,6 +17,7 @@ from doorstop.core.types import is_item, iter_items
 
 log = common.logger(__name__)
 INDEX = "index.md"
+MATRIX= "traceability.md"
 
 
 class MarkdownPublisher(BasePublisher):
@@ -81,8 +83,40 @@ class MarkdownPublisher(BasePublisher):
                 name = os.path.splitext(filename)[0]
                 yield " * [{n}]({f})".format(f=filename, n=name)
 
+    def _matrix_content(self):
+        """Yield rows of content for the traceability matrix in csv format."""
+        yield tuple(map(extract_prefix, self.object.documents))
+        for row in self.object.get_traceability():
+            yield tuple(map(extract_uid, row))
+
     def create_matrix(self, directory):
-        """No traceability matrix for Markdown."""
+        path = os.path.join(directory, MATRIX)
+
+        common.write_text("# Traceability Matrix\n\n", path)
+
+        matrix_generator = self._matrix_content()
+
+        head = next(matrix_generator)
+        header = "|"
+        header += "".join([f" **{e} ref** | **{e} name** |" for e in head])
+        header += "\n"
+        header += "|" + " ----------- | ------------ |" * len(head) + "\n"
+
+        common.append_text(header, path)
+
+        for line in matrix_generator:
+            entry = "|"
+            for uid in line:
+                if uid:
+                    item = self.object.find_item(uid)
+                    header = item.get("header")
+                    entry += f" {uid} | {header} |"
+                else:
+                    entry += "             |              |"
+
+            common.append_text(f"{entry}\n", path)
+
+
 
     def format_attr_list(self, item, linkify):
         """Create a Markdown attribute list for a heading."""
